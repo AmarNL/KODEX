@@ -49,6 +49,10 @@ void write_text(const std::string& path, const std::string& content) {
 
 int main(int argc, char** argv) {
     try {
+        if (argc >= 2 && (std::string(argv[1]) == "--version" || std::string(argv[1]) == "-v")) {
+            std::cout << "KODEX v1.0.0\n";
+            return 0;
+        }
         if (argc >= 3 && std::string(argv[1]) == "check") {
             auto src = read_text(argv[2]);
             auto toks = kodex::lex(src);
