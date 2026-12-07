@@ -102,3 +102,7 @@ kodexc examples/secure_vault.kdx --autotune README.md build/generated_codec.hpp
 kodexc check examples/image_audio.kdx
 kodexc fmt examples/image_audio.kdx
 ```
+
+---
+
+**Made by Amar Rassam**
