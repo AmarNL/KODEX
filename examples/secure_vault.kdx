@@ -1,0 +1,48 @@
+// secure_vault.kdx — Full KODEX v1.0 showcase: GF8+GF16, BWT, Feistel, ARX, Rans4, Arith32, Cipher, Pipeline
+
+field GF256 = gf(8, 0x11B) @isa(gfni, avx2, neon);
+field GF65536 = gf(16, 0x1100B);
+
+reversible FloatAndStruct {
+    transpose 4;
+    scan_rev xor;
+    rot_bytes 1;
+}
+
+reversible TextBWT {
+    bwt;
+}
+
+reversible CryptoScramble {
+    transpose_bits;
+    feistel 4 0xA5A55A5Au;
+    arx_mix 3;
+    add_const 17;
+}
+
+cipher XChaCha20_Poly1305 {
+    key: secret u8[32];
+    nonce: u8[24];
+    mode: constant_time_arx;
+}
+
+codec UltraFloat {
+    transform: FloatAndStruct;
+    coder: arith32;
+    table_bits: 18;
+    apm: true;
+    lrm: true;
+}
+
+codec FastBWT {
+    transform: TextBWT;
+    coder: rans4;
+}
+
+pipeline VaultArchive {
+    tile_size: 256KB;
+    compress(UltraFloat);
+    pad_align(4096);
+    aead_seal(XChaCha20_Poly1305);
+    par_external(GF256, parity = 25%, hash = blake3);
+}

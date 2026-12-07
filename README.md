@@ -16,51 +16,65 @@ Instead of writing separate encoder/decoder pairs in C++ and maintaining separat
 
 ---
 
-## 2. Language Syntax & Reference (v0.1)
+## 2. Language Syntax & Reference (v1.0)
 
-### `field` — Finite-Field SIMD Primitives
-Declares a `GF(2^8)` Galois Field with a primitive polynomial and emits a SIMD-accelerated `mac_simd(dst, src, n, coeff)` method:
+### `field` — Finite-Field SIMD Primitives (`GF(2^8)` & `GF(2^16)`)
 ```kodex
-field GF256 = gf(8, 0x11B);
+field GF256   = gf(8, 0x11B) @isa(gfni, avx2, neon);
+field GF65536 = gf(16, 0x1100B);
 ```
-- `0x11B` (`x^8 + x^4 + x^3 + x + 1`): AES polynomial (uses generator `0x03`, compatible with x86-64 hardware GFNI).
-- `0x11D` (`x^8 + x^4 + x^3 + x^2 + 1`): Classic Reed-Solomon / PAR2 polynomial (uses generator `0x02`).
+- `GF(2^8)` lowers `mac_simd` to hardware **GFNI** (`_mm256_gf2p8mul_epi8`), **AVX2** (`vpshufb`), or **ARM64 NEON** (`vqtbl1q_u8`).
+- `GF(2^16)` unlocks up to 65,535 erasure-coding shards.
 
 ### `reversible` — Compile-Time Verified Bijective Transforms
-Every operation inside `reversible { ... }` must be mathematically invertible. `kodexc` generates both `<Name>_encode(std::vector<uint8_t>&)` and `<Name>_decode(std::vector<uint8_t>&)`:
-```kodex
-reversible FloatAndStruct {
-    transpose 4;     // 4-byte Structure-of-Arrays byte-plane transposition
-    scan_rev xor;    // Reversible XOR prefix/delta scan
-    rot_bytes 1;     // Bitwise byte rotation left by 1 (inverse rotates right by 1)
-}
-
-reversible ExecutableX86 {
-    bcj_x86;         // Bijective x86/x64 E8/E9 relative <-> absolute target filter
-    scan_rev sub;    // Reversible byte subtraction scan (inverse uses addition)
-}
-```
-Supported bijective operations in v0.1:
-- `transpose <stride>;` (`stride > 0`)
+Every operation inside `reversible { ... }` is verified invertible at compile time and auto-inverted into `<Name>_encode` / `<Name>_decode`:
+- `transpose <stride>;` / `transpose_bits;`
+- `bwt;` (64 KB block Burrows-Wheeler Transform + Move-To-Front)
 - `bcj_x86;`
 - `scan_rev sub;` / `scan_rev xor;`
-- `xor_const <u8>;`
-- `rot_bytes <0..7>;`
+- `xor_const <u8>;` / `add_const <u8>;` / `rot_bytes <0..7>;`
+- `feistel <rounds> <key_u32>;` / `arx_mix <rounds>;`
 
-Any non-bijective or unknown operation inside `reversible` is rejected at compile time.
+### `cipher` — Constant-Time `secret` Tainting
+```kodex
+cipher XChaCha20_Poly1305 {
+    key: secret u8[32];
+    nonce: u8[24];
+    mode: constant_time_arx;
+}
+```
+Keys must be marked `secret` and mode must be `constant_time_arx`; generated code automatically wipes secret buffers with `secure_wipe()`.
 
-### `codec` — Coupled Deterministic Neural + Arithmetic Coder
-Links a `reversible` transform to a deterministic integer neural context mixer (Order 0–3) + optional Adaptive Probability Map (`apm`) + 32-bit binary arithmetic coder:
+### `codec` — Coupled `arith32` (Neural+LRM+APM) or `rans4` (4-Way rANS)
 ```kodex
 codec UltraFloat {
     transform: FloatAndStruct;
-    table_bits: 18;   // 2^18 entries per context hash table (clamped to 10..22)
-    apm: true;        // Secondary Symbol Estimation (Adaptive Probability Map)
+    coder: arith32;   // or rans4
+    table_bits: 18;
+    apm: true;
+    lrm: true;
 }
 ```
-Generates:
-- `std::vector<uint8_t> kodex_gen::UltraFloat_compress(const std::vector<uint8_t>& raw)`
-- `std::vector<uint8_t> kodex_gen::UltraFloat_decompress(const std::vector<uint8_t>& comp)`
+
+### `pipeline` — L2-Cache-Tiled `seal` / `repair` / `open`
+```kodex
+pipeline VaultArchive {
+    tile_size: 256KB;
+    compress(UltraFloat);
+    pad_align(4096);
+    aead_seal(XChaCha20_Poly1305);
+    par_external(GF256, parity = 25%, hash = blake3);
+}
+```
+
+### CLI Commands
+```bash
+kodexc examples/secure_vault.kdx build/generated_codec.hpp
+kodexc examples/secure_vault.kdx --emit-llvm build/secure_vault.ll
+kodexc examples/secure_vault.kdx --autotune sample.bin build/generated_codec.hpp
+kodexc check examples/secure_vault.kdx
+kodexc fmt examples/secure_vault.kdx
+```
 
 ---
 

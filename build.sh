@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build.sh — macOS / Linux build & test script for KODEX
+# build.sh — macOS / Linux build & test script for KODEX v1.0
 set -euo pipefail
 
 CXX="${CXX:-clang++}"
@@ -13,10 +13,11 @@ else
 fi
 
 echo "Building kodexc ($ARCH, $CXX)..."
-"$CXX" -O3 -std=c++20 src/kodexc.cpp -o build/kodexc
+"$CXX" -O3 -std=c++20 -Iinclude src/kodexc.cpp -o build/kodexc
 
-echo "Compiling examples/ultra_archive.kdx -> build/generated_codec.hpp..."
-./build/kodexc examples/ultra_archive.kdx build/generated_codec.hpp
+echo "Checking & compiling examples/secure_vault.kdx..."
+./build/kodexc check examples/secure_vault.kdx
+./build/kodexc examples/secure_vault.kdx --emit-llvm build/secure_vault.ll build/generated_codec.hpp
 
 echo "Building kodex_tests..."
 "$CXX" -O3 -std=c++20 $SIMD_FLAGS -Ibuild tests/test_kodex.cpp -o build/kodex_tests

@@ -1,4 +1,4 @@
-﻿# build.ps1 — Windows MSVC build & test script for KODEX
+﻿# build.ps1 — Windows MSVC build & test script for KODEX v1.0
 $ErrorActionPreference = "Stop"
 
 New-Item -ItemType Directory -Force -Path build | Out-Null
@@ -18,11 +18,14 @@ if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
 }
 
 Write-Host "Building kodexc.exe..."
-cl.exe /nologo /O2 /std:c++20 /EHsc src\kodexc.cpp /Fe:build\kodexc.exe /Fo:build\kodexc.obj
+cl.exe /nologo /O2 /std:c++20 /EHsc /I include src\kodexc.cpp /Fe:build\kodexc.exe /Fo:build\kodexc.obj
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "Compiling examples\ultra_archive.kdx -> build\generated_codec.hpp..."
-.\build\kodexc.exe examples\ultra_archive.kdx build\generated_codec.hpp
+Write-Host "Checking & compiling examples\secure_vault.kdx..."
+.\build\kodexc.exe check examples\secure_vault.kdx
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+.\build\kodexc.exe examples\secure_vault.kdx --emit-llvm build\secure_vault.ll build\generated_codec.hpp
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "Building kodex_tests.exe..."
