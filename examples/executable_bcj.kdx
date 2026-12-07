@@ -1,0 +1,13 @@
+// executable_bcj.kdx — Executable x86/x64 BCJ + sub-scan codec
+
+reversible X86Filter {
+    bcj_x86;
+    scan_rev sub;
+    xor_const 0x5A;
+}
+
+codec X86Ultra {
+    transform: X86Filter;
+    table_bits: 17;
+    apm: true;
+}

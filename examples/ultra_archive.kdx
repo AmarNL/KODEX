@@ -1,0 +1,20 @@
+// ultra_archive.kdx — Full finite field, bijective transforms, and neural codec
+
+field GF256 = gf(8, 0x11B);
+
+reversible FloatAndStruct {
+    transpose 4;
+    scan_rev xor;
+    rot_bytes 1;
+}
+
+reversible ExecutableX86 {
+    bcj_x86;
+    scan_rev sub;
+}
+
+codec UltraFloat {
+    transform: FloatAndStruct;
+    table_bits: 18;
+    apm: true;
+}
