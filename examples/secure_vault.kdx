@@ -20,6 +20,13 @@ reversible CryptoScramble {
     add_const 17;
 }
 
+reversible MediaRGB {
+    ycc_r;
+    stride_xor 3;
+    gray_code;
+    nibble_swap;
+}
+
 cipher XChaCha20_Poly1305 {
     key: secret u8[32];
     nonce: u8[24];

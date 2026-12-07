@@ -117,6 +117,18 @@ int main() {
         std::cout << "[PASS] Pipeline VaultArchive (seal -> 2-shard corruption -> repair -> open)\n";
     }
 
-    std::cout << "ALL KODEX v1.0 TESTS PASSED\n";
+    // 8. MediaRGB (ycc_r + stride_xor + gray_code + nibble_swap)
+    {
+        std::vector<uint8_t> rgb(3000);
+        for (size_t i = 0; i < rgb.size(); ++i) rgb[i] = static_cast<uint8_t>((i * 19 + 7) & 0xFFu);
+        auto work = rgb;
+        MediaRGB_encode(work);
+        assert(work != rgb);
+        MediaRGB_decode(work);
+        assert(work == rgb);
+        std::cout << "[PASS] MediaRGB (ycc_r + stride_xor + gray_code + nibble_swap)\n";
+    }
+
+    std::cout << "ALL KODEX v1.1 TESTS PASSED\n";
     return 0;
 }

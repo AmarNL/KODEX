@@ -32,7 +32,11 @@ struct RevOp {
         ADD_CONST,
         ROT_BYTES,
         FEISTEL,
-        ARX_MIX
+        ARX_MIX,
+        YCC_R,
+        GRAY_CODE,
+        NIBBLE_SWAP,
+        STRIDE_XOR
     } kind;
     uint32_t arg1 = 0;
     uint32_t arg2 = 0;
@@ -202,6 +206,19 @@ public:
                         uint32_t rounds = std::clamp(parse_u32(), 1u, 16u);
                         expect(";");
                         r.ops.push_back({RevOp::ARX_MIX, rounds, 0});
+                    } else if (op.text == "ycc_r") {
+                        expect(";");
+                        r.ops.push_back({RevOp::YCC_R, 0, 0});
+                    } else if (op.text == "gray_code") {
+                        expect(";");
+                        r.ops.push_back({RevOp::GRAY_CODE, 0, 0});
+                    } else if (op.text == "nibble_swap") {
+                        expect(";");
+                        r.ops.push_back({RevOp::NIBBLE_SWAP, 0, 0});
+                    } else if (op.text == "stride_xor") {
+                        uint32_t s = std::max<uint32_t>(1u, parse_u32());
+                        expect(";");
+                        r.ops.push_back({RevOp::STRIDE_XOR, s, 0});
                     } else {
                         throw std::runtime_error("Line " + std::to_string(op.line) +
                                                  ": rejected non-bijective/unknown op '" + op.text +

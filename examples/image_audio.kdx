@@ -1,0 +1,26 @@
+// image_audio.kdx — Lossless RGB image (YCoCg-R) & 16-bit audio/telemetry codecs
+
+reversible LosslessRGB {
+    ycc_r;         // Bijective 8-bit RGB <-> YCoCg-R color decorrelation
+    stride_xor 3;  // Spatial pixel-to-pixel XOR prediction
+    transpose 3;   // Separate Y, Co, Cg into homogeneous planes
+}
+
+reversible TelemetryGray {
+    gray_code;     // Binary <-> Gray code (reduces bit flips on smooth signals)
+    nibble_swap;   // Bijective nibble permutation
+    stride_xor 4;  // 4-byte record XOR prediction
+}
+
+codec ImageUltra {
+    transform: LosslessRGB;
+    coder: arith32;
+    table_bits: 18;
+    apm: true;
+    lrm: true;
+}
+
+codec TelemetryFast {
+    transform: TelemetryGray;
+    coder: rans4;
+}

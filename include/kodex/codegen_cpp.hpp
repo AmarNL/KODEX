@@ -143,6 +143,34 @@ inline std::string emit_cpp(const Program& prog) {
         << "        }\n"
         << "        buf[i] = a; buf[i + 1] = b;\n"
         << "    }\n"
+        << "}\n\n"
+        << "inline void rt_ycc_r(std::vector<uint8_t>& buf, bool enc) {\n"
+        << "    for (size_t i = 0; i + 3 <= buf.size(); i += 3) {\n"
+        << "        if (enc) {\n"
+        << "            uint8_t r = buf[i], g = buf[i + 1], b = buf[i + 2];\n"
+        << "            uint8_t co = uint8_t(r - b);\n"
+        << "            uint8_t t  = uint8_t(b + (int8_t(co) >> 1));\n"
+        << "            uint8_t cg = uint8_t(g - t);\n"
+        << "            uint8_t y  = uint8_t(t + (int8_t(cg) >> 1));\n"
+        << "            buf[i] = y; buf[i + 1] = co; buf[i + 2] = cg;\n"
+        << "        } else {\n"
+        << "            uint8_t y = buf[i], co = buf[i + 1], cg = buf[i + 2];\n"
+        << "            uint8_t t = uint8_t(y - (int8_t(cg) >> 1));\n"
+        << "            uint8_t g = uint8_t(cg + t);\n"
+        << "            uint8_t b = uint8_t(t - (int8_t(co) >> 1));\n"
+        << "            uint8_t r = uint8_t(co + b);\n"
+        << "            buf[i] = r; buf[i + 1] = g; buf[i + 2] = b;\n"
+        << "        }\n"
+        << "    }\n"
+        << "}\n\n"
+        << "inline void rt_gray_code(std::vector<uint8_t>& buf, bool enc) {\n"
+        << "    if (enc) { for (uint8_t& b : buf) b ^= (b >> 1); }\n"
+        << "    else { for (uint8_t& b : buf) { b ^= (b >> 4); b ^= (b >> 2); b ^= (b >> 1); } }\n"
+        << "}\n\n"
+        << "inline void rt_stride_xor(std::vector<uint8_t>& buf, size_t stride, bool enc) {\n"
+        << "    if (stride == 0 || buf.size() <= stride) return;\n"
+        << "    if (enc) { for (size_t i = buf.size(); i > stride; --i) buf[i - 1] ^= buf[i - 1 - stride]; }\n"
+        << "    else     { for (size_t i = stride; i < buf.size(); ++i) buf[i] ^= buf[i - stride]; }\n"
         << "}\n\n";
 
     // --- NeuralArithCore (LRM + APM) + Rans4Core ---
@@ -448,6 +476,10 @@ inline std::string emit_cpp(const Program& prog) {
                     break;
                 case RevOp::FEISTEL:        out << "    rt_feistel(buf, " << op.arg1 << "u, " << op.arg2 << "u, true);\n"; break;
                 case RevOp::ARX_MIX:        out << "    rt_arx_mix(buf, " << op.arg1 << "u, true);\n"; break;
+                case RevOp::YCC_R:          out << "    rt_ycc_r(buf, true);\n"; break;
+                case RevOp::GRAY_CODE:      out << "    rt_gray_code(buf, true);\n"; break;
+                case RevOp::NIBBLE_SWAP:    out << "    for (uint8_t& b : buf) b = uint8_t((b << 4) | (b >> 4));\n"; break;
+                case RevOp::STRIDE_XOR:     out << "    rt_stride_xor(buf, " << op.arg1 << "u, true);\n"; break;
             }
         }
         out << "}\n";
@@ -468,6 +500,10 @@ inline std::string emit_cpp(const Program& prog) {
                     break;
                 case RevOp::FEISTEL:        out << "    rt_feistel(buf, " << it->arg1 << "u, " << it->arg2 << "u, false);\n"; break;
                 case RevOp::ARX_MIX:        out << "    rt_arx_mix(buf, " << it->arg1 << "u, false);\n"; break;
+                case RevOp::YCC_R:          out << "    rt_ycc_r(buf, false);\n"; break;
+                case RevOp::GRAY_CODE:      out << "    rt_gray_code(buf, false);\n"; break;
+                case RevOp::NIBBLE_SWAP:    out << "    for (uint8_t& b : buf) b = uint8_t((b << 4) | (b >> 4));\n"; break;
+                case RevOp::STRIDE_XOR:     out << "    rt_stride_xor(buf, " << it->arg1 << "u, false);\n"; break;
             }
         }
         out << "}\n\n";

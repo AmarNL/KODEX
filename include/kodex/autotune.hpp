@@ -101,6 +101,10 @@ inline std::string format_kdx(const Program& prog) {
                 case RevOp::ROT_BYTES:      out << "rot_bytes " << op.arg1 << ";\n"; break;
                 case RevOp::FEISTEL:        out << "feistel " << op.arg1 << " 0x" << std::hex << op.arg2 << std::dec << ";\n"; break;
                 case RevOp::ARX_MIX:        out << "arx_mix " << op.arg1 << ";\n"; break;
+                case RevOp::YCC_R:          out << "ycc_r;\n"; break;
+                case RevOp::GRAY_CODE:      out << "gray_code;\n"; break;
+                case RevOp::NIBBLE_SWAP:    out << "nibble_swap;\n"; break;
+                case RevOp::STRIDE_XOR:     out << "stride_xor " << op.arg1 << ";\n"; break;
             }
         }
         out << "}\n\n";
