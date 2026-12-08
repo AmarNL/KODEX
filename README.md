@@ -1,5 +1,7 @@
 # KODEX (`v1.1.0`) — Domain-Specific Language for Compression, Finite-Field SIMD & Deterministic Systems
 
+> **Guide & Preview:** [amarnl.github.io/guides/kodex.html](https://amarnl.github.io/guides/kodex.html) · **Hub:** [amarnl.github.io](https://amarnl.github.io/)
+
 **KODEX** (`.kdx`) is a zero-dependency domain-specific systems language and compiler (`kodexc`) built for **lossless compression, Galois Field SIMD, cryptography, and bit-exact deterministic systems** across **Windows, macOS, and Linux**.
 
 ---
